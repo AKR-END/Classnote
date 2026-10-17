@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Classnote</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+  <script defer src="/static/vendor/katex/katex.min.js"></script>
+  <script defer src="/static/vendor/katex/auto-render.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/">classnote.</a>
+    <div class="add-control">
+      <button id="add-button" class="add-button" aria-label="Add new" aria-expanded="false" aria-controls="add-menu">+</button>
+      <div id="add-menu" class="add-menu" hidden><button id="new-class">New class <span>↗</span></button><button id="new-course">New course <span>＋</span></button></div>
+    </div>
+    <nav aria-label="Library"><button class="nav-item selected" id="courses-home">Courses</button><button class="nav-item" id="all-classes">All classes</button><div id="course-nav"></div></nav>
+  </aside>
+  <main>
+    <header class="topbar"><label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" aria-label="Search courses and classes" placeholder="Search"></label></header>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <section id="setup" class="setup" hidden>Add <code>SARVAM_API_KEY</code> to <code>note_taker/.env</code> to generate notes. <a href="https://dashboard.sarvam.ai/" target="_blank" rel="noopener noreferrer">Get key ↗</a></section>
+    <section id="library-view">
+      <div class="library-heading"><h1 id="library-title">Courses</h1><button class="text-button" id="library-add">+ New course</button></div>
+      <div class="card-grid" id="library-grid"></div>
+      <p id="library-empty" class="empty-state" hidden></p>
+    </section>
+      <section id="job-view" hidden>
+        <div class="intro result-intro"><button type="button" class="back-link" id="back-library">← Back</button><h1 id="job-title"></h1><div class="job-meta"><p id="job-subtitle"></p><label>Course <select id="job-course" aria-label="Move class to course"></select></label></div></div>
+        <section id="progress-panel" class="panel">
+          <div class="progress-heading"><div><h2 id="progress-message">Preparing your class</h2></div><span class="spinner" id="spinner" aria-hidden="true"></span></div>
+          <progress id="progress" value="0" max="100" aria-label="Class processing progress"></progress>
+          <ol class="steps"><li data-stage="transcribing">Transcribe</li><li data-stage="extracting">Read material</li><li data-stage="writing">Write notes</li><li data-stage="reviewing">Review</li></ol>
+          <p class="muted" id="processing-hint" aria-live="polite">Keep the server running while your notes are processed.</p>
+          <div id="failure" hidden><p id="failure-message" role="alert"></p><button type="button" id="retry" class="primary">Retry from saved progress</button></div>
+        </section>
+        <div class="source-links" id="source-links"></div>
+        <section id="notes-panel" class="panel notes-panel" hidden>
+          <div class="notes-toolbar"><div class="tabs"><button id="read-tab" class="tab active" type="button">Read</button><button id="edit-tab" class="tab" type="button">Edit Markdown</button></div><div class="notes-actions"><span id="save-status" aria-live="polite"></span><button id="save" class="secondary" type="button" hidden>Save changes</button><a id="download" class="secondary" href="#">Download .md ↓</a></div></div>
+          <article id="notes-content" class="prose"></article>
+          <label class="sr-only" for="notes-editor">Edit class notes in Markdown</label><textarea id="notes-editor" spellcheck="false" hidden></textarea>
+        </section>
+      </section>
+
+  </main>
+  <dialog id="class-dialog" aria-labelledby="new-class-title">
+    <div class="dialog-heading"><h2 id="new-class-title">New class</h2><button class="close-button" type="button" data-close="class-dialog" aria-label="Close new class">×</button></div>
+    <form id="class-form">
+      <label class="field">Class title<input name="title" maxlength="160" placeholder="e.g. Eigenvalues" required autocomplete="off" autofocus></label>
+      <div class="course-field"><label class="field">Course<select name="course_id" id="class-course"></select></label><button type="button" id="inline-course" class="text-button">+ New course</button></div>
+      <div class="uploads">
+        <label class="upload" data-upload="recording"><strong>Recording <span class="required">Required</span></strong><span class="file-list" id="recording-files">Choose audio · max 2 hours / 400 MB</span><input type="file" name="recording" id="recording" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.mp4,.amr" required></label>
+        <label class="upload" data-upload="textbook"><strong>Textbook</strong><span class="file-list" id="textbook-files">Add PDF</span><input type="file" name="textbook" id="textbook" accept=".pdf"></label>
+        <label class="upload" data-upload="slides"><strong>Slides</strong><span class="file-list" id="slides-files">Add PDFs</span><input type="file" name="slides" id="slides" accept=".pdf" multiple></label>
+        <label class="upload" data-upload="board"><strong>Board images</strong><span class="file-list" id="board-files">Add PNG or JPEG</span><input type="file" name="board" id="board" accept=".png,.jpg,.jpeg" multiple></label>
+      </div>
+      <details class="options"><summary>Options</summary><div class="option-fields">
+        <label class="field">Textbook pages<input name="textbook_pages" placeholder="All pages, or e.g. 24-42, 48" maxlength="300"><small>PDF page numbers, starting at 1.</small></label>
+        <label class="field">Notes language<select name="notes_language">{% for code, language in languages.items() %}<option value="{{ language }}">{{ language }}</option>{% endfor %}</select></label>
+        <label class="field">Material language<select name="document_language">{% for code, language in languages.items() %}<option value="{{ code }}">{{ language }}</option>{% endfor %}</select></label>
+      </div></details>
+      <p id="upload-error" class="form-error" role="alert" hidden></p>
+      <div class="form-footer"><small>Files are sent to Sarvam for processing.</small><button type="submit" id="generate" class="primary">Create notes ↗</button></div>
+    </form>
+  </dialog>
+  <dialog id="course-dialog" aria-labelledby="course-dialog-title">
+    <div class="dialog-heading"><h2 id="course-dialog-title">New course</h2><button class="close-button" type="button" data-close="course-dialog" aria-label="Close new course">×</button></div>
+    <form id="course-form"><label class="field">Course name<input id="course-name" name="name" maxlength="100" placeholder="e.g. Linear Algebra" required autocomplete="off" autofocus></label><p id="course-error" class="form-error" role="alert" hidden></p><div class="form-footer"><button type="submit" class="primary" id="create-course">Create course ↗</button></div></form>
+  </dialog>
+</body>
+</html>

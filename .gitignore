@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local class recordings, documents, and generated notes
+.data/
+
+# Local environment overrides and macOS metadata
+.env.*
+!.env.example
+.DS_Store
