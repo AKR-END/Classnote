@@ -226,3 +226,8 @@ __marimo__/
 .env.*
 !.env.example
 .DS_Store
+
+# Local files
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
